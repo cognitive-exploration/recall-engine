@@ -14,12 +14,14 @@
 | 項目 | 値 |
 | --- | --- |
 | 教材 ID | `cognitive-exploration` |
-| 版 | 0.2.0 |
+| 版 | 0.2.1 |
 | 名前 | 認知・ドロワーの双方向カード |
 | 言語 | 日本語 |
 | 参照先 | Cognitive Exploration Lab の仕様（以下「lab」）。仕様版 0.1.0 に DEC-045（ドロワーの事実 ID）を加えたもの。コミット `39bbae5`（カタログ v0.1：様相・認知パターン・レンチ、モジュール：ドロワー v0.1）。lab の main に取り込まれたら、そのコミットに付け替える |
 | ノート ID の接頭辞 | `CE-N`（例：`CE-N0001`） |
 | ノート | [notes.md](notes.md) |
+| 機械可読の形 | [deck.json](deck.json)（本節と §3〜§6 を機械で読める形にしたもの。食い違ったら本 README を正とする。形式は [docs/implementation/deck-format.md](../../docs/implementation/deck-format.md)） |
+| 参照の表 | [generated/lab-refs.json](generated/lab-refs.json)。[tools/gen-lab-refs.mjs](tools/gen-lab-refs.mjs) が、上記のコミットの lab の正本から ID と名称（ドロワーの事実は文面）だけを生成する（BR-DK-03）。手で編集しない |
 
 ## 2. 教材に固有の用語
 
@@ -116,3 +118,4 @@
 | --- | --- | --- |
 | 0.1.0 | 2026-12-01 | 初版。カード型 `decompose`・`build`、サンプルのノート 4 件 |
 | 0.2.0 | 2026-12-01 | ドロワーを事実 ID（lab DEC-045）で参照する形に改め、引用をやめた。用語「要素認知」を「様相 × 認知操作」に改めた（音声入力の誤り） |
+| 0.2.1 | 2026-12-01 | アプリで読むために、機械可読のマニフェスト `deck.json` と、lab から生成した参照の表 `generated/lab-refs.json` を加えた。ノートの中身・カード型は変えていない |
