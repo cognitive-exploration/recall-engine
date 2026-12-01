@@ -7,7 +7,7 @@
 //
 // 使い方：
 //   node decks/cognitive-exploration/tools/gen-lab-refs.mjs [lab リポジトリのパス]
-// 既定のパスは ~/projects/cognitive-exploration-lab（環境変数 LAB_REPO でも指定できる）。
+// 既定のパスは ~/projects/cognitive-exploration/lab（環境変数 LAB_REPO でも指定できる）。
 //
 // 写すのは ID と名称（ドロワーの事実は事実の文面）だけで、
 // カタログの説明・例は写さない（BR-DK-01、CLAUDE.md）。
@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 const deckDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(join(deckDir, 'deck.json'), 'utf8'));
 const ref = manifest.references;
-const labRepo = process.argv[2] ?? process.env.LAB_REPO ?? join(homedir(), 'projects/cognitive-exploration-lab');
+const labRepo = process.argv[2] ?? process.env.LAB_REPO ?? join(homedir(), 'projects/cognitive-exploration/lab');
 
 function show(path) {
   return execFileSync('git', ['-C', labRepo, 'show', `${ref.commit}:${path}`], { encoding: 'utf8' });
