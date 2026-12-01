@@ -1,0 +1,19 @@
+{
+  "name": "recall-engine-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "decks": "node scripts/build-decks.mjs",
+    "dev": "npm run decks && vite --host",
+    "build": "npm run decks && tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "npm run decks && vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

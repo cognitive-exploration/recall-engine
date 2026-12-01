@@ -1,0 +1,70 @@
+{
+  "format": "recall-deck/1",
+  "_note": "README §1・§3〜§6 を機械で読める形にしたもの。食い違ったら README を正とし、こちらを直す。形式は docs/implementation/deck-format.md。",
+  "id": "cognitive-exploration",
+  "version": "0.2.2",
+  "name": "認知・ドロワーの双方向カード",
+  "description": "様相 × 認知操作・ドロワー・レンチを、会話例と結びつけて覚える",
+  "language": "ja",
+  "references": {
+    "system": "lab",
+    "label": "Cognitive Exploration Lab",
+    "specVersion": "0.1.0 + DEC-045",
+    "commit": "dc60fef",
+    "table": "generated/lab-refs.json"
+  },
+  "notes": { "file": "notes.md", "format": "md-note-tables" },
+  "fields": [
+    { "name": "様相", "type": "ref", "system": "S", "required": true },
+    { "name": "認知操作", "type": "ref", "system": "C", "required": true },
+    { "name": "ドロワー", "type": "ref", "system": "DW" },
+    { "name": "レンチ", "type": "ref", "system": "WR", "required": true },
+    { "name": "会話例", "type": "text", "required": true },
+    { "name": "抽象", "type": "text", "required": true },
+    { "name": "補足", "type": "text" }
+  ],
+  "cardTypes": [
+    {
+      "id": "decompose",
+      "name": "分解",
+      "front": ["会話例"],
+      "back": ["抽象", "様相", "認知操作", "ドロワー", "レンチ"],
+      "backAux": [],
+      "answerKind": "代表例",
+      "backHeading": "代表的な分解",
+      "requires": ["様相", "認知操作", "レンチ", "会話例", "抽象"],
+      "prompt": "この会話例の抽象と、組み立てている要素は？",
+      "guide": {
+        "quick": "会話例を見てすぐに、抽象と、少なくとも認知操作とレンチを言えた",
+        "slow": "言えたが時間がかかった、または一部しか言えなかったが、裏を見て納得できた",
+        "fail": "抽象も要素も言えなかった",
+        "note": "裏と違う分解でも、妥当だと思えるなら「未想起」にしない。違いはメモに残してよい"
+      }
+    },
+    {
+      "id": "build",
+      "name": "組み立て",
+      "front": ["様相", "認知操作", "ドロワー", "レンチ"],
+      "back": ["会話例"],
+      "backAux": ["抽象"],
+      "answerKind": "一例",
+      "backHeading": "一例",
+      "requires": ["様相", "認知操作", "レンチ", "会話例", "抽象"],
+      "prompt": "この要素で、発言を一つ作ると？",
+      "guide": {
+        "quick": "表を見てすぐに、表の要素を使った発言を一つ言えた",
+        "slow": "言えたが時間がかかった、または要素の一部しか使えなかった",
+        "fail": "発言を作れなかった",
+        "note": "裏の会話例と同じである必要はない。表の要素を使った妥当な発言なら「未想起」にしない。自分の発言はメモに残してよい"
+      }
+    }
+  ],
+  "groupSystems": [
+    { "name": "認知操作", "field": "認知操作", "pattern": "^C\\d{2}" },
+    { "name": "様相", "field": "様相", "pattern": "^S\\d{2}" },
+    { "name": "レンチ", "field": "レンチ", "pattern": "^WR\\d{2}" },
+    { "name": "ドロワー", "field": "ドロワー", "pattern": "^DW\\d{2}" }
+  ],
+  "primarySystem": "認知操作",
+  "map": { "x": "様相", "y": "認知操作" }
+}
