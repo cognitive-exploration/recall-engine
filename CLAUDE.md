@@ -12,6 +12,14 @@
 - `decks/cognitive-exploration/` は Cognitive Exploration Lab（`~/projects/cognitive-exploration/lab`、以下 lab）の ID を参照する。lab のカタログ（名称・説明・例）を写さない。lab は読むだけで、書き込まない。lab 側に変更が要るときは案として示し、ユーザーの合意を得てから lab の DEC で扱う。
 - 会話例は「正解」ではなく「一例」、分解は「代表的な分解」として扱う（BR-MD-05・BR-MD-06）。lab のドロワーには例文を載せない。例文は教材の側に置く。
 
+## 開発の流れ（エージェントが作り、ユーザーが試作版を触って決める）
+
+- 変更はブランチを切って PR にする。`main` に直接 push しない。マージはユーザーが試作版を触ってから行う。
+- PR を出すと、試作版 `https://cognitive-exploration.github.io/recall-engine/preview/pr-<番号>/` ができ、URL・画面テストの結果・画面が PR にコメントされる（`.github/workflows/pages.yml`）。
+- PR を出す前に `app/` で `npm test` と `npm run e2e`（Playwright。スマホの画面サイズで起動・回答・記録・オフラインを確かめる）を通す。画面を変えたら、`app/e2e/` の手順か撮る画面を足す。
+- PR の説明は `.github/pull_request_template.md` の形で書く。特に「朝に試す手順」は 3 つまで、スマホで 5 分以内に終わるものにする。
+- 試作版は保存先を本番と分けている（`app/src/channel.ts`・`app/public/sw.js`）。この分離を崩す変更をしない。
+
 ## 言語・ツール
 
 - 文書・コミットメッセージは日本語。
