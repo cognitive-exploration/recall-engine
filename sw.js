@@ -11,9 +11,19 @@ const CACHE = CHANNEL ? `${PREVIEW_PREFIX}${CHANNEL}-v1` : 'recall-v1';
 const PREVIEW_PATH = new URL('./preview/', self.location.href).pathname;
 const isOwnCache = (k) => (CHANNEL ? k.startsWith(`${PREVIEW_PREFIX}${CHANNEL}-`) : !k.startsWith(PREVIEW_PREFIX));
 
+// 最初に開いたときは、ページの JS・CSS が service worker より先に読み込まれ、キャッシュに入らない。
+// そのままだと 2 回目にオンラインで開くまでオフラインで使えないので、index.html が参照する assets/ も先に入れる。
+async function precache() {
+  const c = await caches.open(CACHE);
+  await c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg']);
+  const html = await (await c.match('./index.html')).text();
+  const assets = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  await c.addAll(assets);
+}
+
 self.addEventListener('install', (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])));
+  e.waitUntil(precache());
 });
 
 self.addEventListener('activate', (e) => {
@@ -41,7 +51,8 @@ self.addEventListener('fetch', (e) => {
   }
   e.respondWith(
     caches.open(CACHE).then(async (c) => {
-      const cached = await c.match(req);
+      // 配信元によっては Vary: Origin が付き、モジュールの読み込み（Origin 付き）と一致しなくなるので Vary を無視する
+      const cached = await c.match(req, { ignoreVary: true });
       const net = fetch(req)
         .then((r) => {
           if (r.ok) c.put(req, r.clone());
