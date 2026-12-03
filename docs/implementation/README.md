@@ -75,11 +75,11 @@ npm run build
 - PR を閉じても、端末に残った試作版の記録（IndexedDB）は消えない。気になるときはブラウザのサイトデータを消す（本番の記録も消えるので、先に設定画面から書き出す）。
 - 手元で試作版を作るとき：`VITE_CHANNEL=pr-12 VITE_COMMIT=$(git rev-parse HEAD) npm run build`。
 
-**画面テスト**（[`app/e2e/`](../../app/e2e/)・Playwright）：ビルド済みの `dist/` を `vite preview` で配信し、スマホの画面サイズ（Chromium の Pixel 7）で、起動・今日の分を解き終える・再読み込みで記録が残る・一度開いたらオフラインでも開ける、を確かめる。手元では `npm run e2e`（ビルドから行う。初回は `npx playwright install chromium`）。
+**画面テスト**（[`app/e2e/`](../../app/e2e/)・Playwright）：ビルド済みの `dist/` を `vite preview` で配信し、スマホの画面サイズ（Android＝Chromium の Pixel 7、iPhone＝WebKit の iPhone 15）で、起動・今日の分を解き終える・再読み込みで記録が残る・一度開いたらオフラインでも開ける、を確かめる。手元では `npm run e2e`（ビルドから行う。初回は `npx playwright install chromium webkit`）。オフラインの試験では、service worker が応答したこと（`navigator.serviceWorker.controller`）も確かめる。
 
 - ワークフローは PR でも本番でも画面テストを走らせる。PR では失敗しても試作版は載せ、PR のコメントに結果を書いてジョブを失敗にする。本番は通ったときだけ載せる。
 - 撮った画面は試作版の `_check/` に置き、PR のコメントに並べる（[`preview-comment.sh`](../../.github/scripts/preview-comment.sh)）。コメントは 1 つだけで、push のたびに書き換える。
-- iPhone の Safari（WebKit）では確かめていない。Service worker のオフライン動作は Chromium でのみ確かめている。
+- 画面テストの画面は Android の分だけ撮って PR に並べる。
 
 非公開リポジトリで Pages を使うには、GitHub の有料プランが要る。公開リポジトリなので、教材（lab の ID と名称を含む参照の表）も公開される点に注意する。記録は端末の中だけにあり、公開されない。
 
@@ -178,4 +178,4 @@ TLC の全状態探索ではなく乱択なので、網羅の保証は形式モ�
 - 上限を上げる提案（BR-SC-11）は文面だけで、ワンタップで上げる操作はない。
 - 同期。端末をまたぐときは書き出し・読み込みで移す。
 - 学習中の段階（OI-001）・応答時間の利用（OI-006）は、仕様どおり持たない。
-- service worker によるオフライン動作は、画面テスト（Chromium）では確かめた。実機のスマホ（特に iPhone の Safari）ではまだ確かめていない（#3）。
+- service worker によるオフライン動作は、画面テスト（Chromium・WebKit）と、iOS シミュレータ（iPhone 18 Pro・iOS 27.2）の Safari で確かめた（2026-12-03、#3）。ホーム画面に追加したとき（単独のアプリとして開いたとき）の動作と、端末が空き容量不足で保存を消す場合は確かめていない。

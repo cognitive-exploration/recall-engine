@@ -54,7 +54,7 @@ jobs:
           npm test
           npm run build
 
-      # スマホの画面サイズで、起動・回答・記録・オフラインを確かめる（app/e2e/）。
+      # スマホの画面サイズ（Android＝Chromium、iPhone＝WebKit）で、起動・回答・記録・オフラインを確かめる（app/e2e/）。
       # PR では失敗しても試作版は載せ（触って確かめられるように）、最後にジョブを失敗にする。本番は通ったときだけ載せる。
       - name: 画面テスト
         id: e2e
@@ -64,7 +64,7 @@ jobs:
         env:
           VITE_CHANNEL: ${{ env.CHANNEL }}
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
           npx playwright test
 
       - name: 画面テストの結果を残す
