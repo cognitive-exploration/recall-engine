@@ -8,8 +8,12 @@ export default defineConfig({
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['json', { outputFile: 'e2e-results/report.json' }]],
+  // Android（Chromium）と iPhone（WebKit。Safari と同じエンジン）の両方で確かめる
+  projects: [
+    { name: 'android', use: { ...devices['Pixel 7'] } },
+    { name: 'iphone', use: { ...devices['iPhone 15'] } },
+  ],
   use: {
-    ...devices['Pixel 7'],
     baseURL: 'http://localhost:4173/',
     serviceWorkers: 'allow',
     locale: 'ja-JP',

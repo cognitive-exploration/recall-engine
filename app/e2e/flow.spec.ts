@@ -6,6 +6,8 @@ const CHANNEL = (process.env.VITE_CHANNEL ?? '').trim();
 const SHOTS = 'e2e-results/shots';
 
 async function shot(page: Page, name: string) {
+  // 画面は Android の分だけ撮る（PR に並べるのは 1 組でよい）
+  if (test.info().project.name !== 'android') return;
   await page.screenshot({ path: `${SHOTS}/${name}.png`, animations: 'disabled' });
 }
 
@@ -75,5 +77,7 @@ test('一度開いたら、オフラインでも開ける', async ({ page, conte
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('.today')).toBeVisible();
+  // ブラウザのメモリ上のキャッシュではなく、service worker が返したことを確かめる
+  expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   await shot(page, '06-offline');
 });
