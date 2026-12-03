@@ -1,9 +1,9 @@
 // 端末の中の保存（IndexedDB）。記録は追記だけ（INV-01）。修正・削除の API は持たない。
 
 import { DEFAULT_SETTINGS } from '../engine/params';
+import { PRODUCTION_DB } from '../channel';
 import type { LogEntry, Settings } from '../engine/types';
 
-const DB_NAME = 'recall-engine';
 const LOG = 'log';
 const META = 'meta';
 
@@ -36,8 +36,9 @@ function done(tx: IDBTransaction): Promise<void> {
 export class Store {
   private constructor(private db: IDBDatabase) {}
 
-  static async open(): Promise<Store> {
-    const open = indexedDB.open(DB_NAME, 1);
+  /** name は保存先の名前。試作版は本番と別の名前を渡す（channel.ts の dbName） */
+  static async open(name: string = PRODUCTION_DB): Promise<Store> {
+    const open = indexedDB.open(name, 1);
     open.onupgradeneeded = () => {
       const db = open.result;
       const log = db.createObjectStore(LOG, { keyPath: 'seq', autoIncrement: true });

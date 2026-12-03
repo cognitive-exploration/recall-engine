@@ -16,7 +16,7 @@
 | 項目 | 選んだもの | 理由 |
 | --- | --- | --- |
 | 形 | **PWA**（TypeScript の静的 Web アプリ。Vite でビルド） | スマホで毎日使え、Mac のブラウザでも試せる。試して直す速さを優先した |
-| 端末への届け方 | **GitHub Pages に載せる前提**（ワークフロー [`.github/workflows/pages.yml`](../../.github/workflows/pages.yml) を用意済み） | 載せたら、スマホでそのページを開き「ホーム画面に追加」する |
+| 端末への届け方 | **GitHub Pages**（[`.github/workflows/pages.yml`](../../.github/workflows/pages.yml)）。PR ごとに試作版も載せる（§2.1） | スマホでそのページを開き「ホーム画面に追加」する。試作版は夜に作ったものを朝に触って確かめるため |
 | 保存 | 端末のブラウザの中（IndexedDB）。オフラインでも動く（service worker） | サーバーを持たない |
 | 記録の退避 | 設定画面から **JSON で書き出し・読み込み**。同期はしない | ブラウザのデータを消すと記録も消えるため |
 | 教材のファイル | **`notes.md` のまま**を正本とし、ビルド時に JSON へ変換する | 人が書きやすい。教材の形を変えずに済む |
@@ -47,14 +47,35 @@ npm run build
 
 `dist/` に静的ファイルができる。`npm run preview` で確かめられる。
 
-### 2.1 GitHub Pages に載せる
+### 2.1 GitHub Pages に載せる（本番と試作版）
 
-1. GitHub にリポジトリを作り、push する（ユーザーの判断で行う）。
-2. リポジトリの Settings → Pages → Source を「GitHub Actions」にする。
-3. `main` に push すると [`pages.yml`](../../.github/workflows/pages.yml) がテスト・ビルドして公開する。
-4. スマホの Safari／Chrome で公開された URL を開き、「ホーム画面に追加」する。
+[`pages.yml`](../../.github/workflows/pages.yml) が、テスト・ビルドして `gh-pages` ブランチに置く。Pages の配信元は「Deploy from a branch：`gh-pages` / `(root)`」にする（Settings → Pages → Source）。
 
-非公開リポジトリで Pages を使うには、GitHub の有料プランが要る。公開リポジトリにすると、教材（lab の ID と名称を含む参照の表）も公開される点に注意する。記録は端末の中だけにあり、公開されない。
+| 契機 | 置き場所 | URL |
+| --- | --- | --- |
+| `main` への push | ルート（本番） | https://cognitive-exploration.github.io/recall-engine/ |
+| PR を開く・push する | `preview/pr-<番号>/`（試作版） | https://cognitive-exploration.github.io/recall-engine/preview/pr-<番号>/ |
+| PR を閉じる（マージを含む） | 試作版を消す | — |
+
+- 試作版の URL は、PR を開いたときにワークフローが PR にコメントする。push のたびに上書きされ、反映まで 1〜2 分かかる。
+- 置き換えは [`publish-pages.sh`](../../.github/scripts/publish-pages.sh) が行う。本番を載せるときは `preview/` を残す。同時に走った実行と push がぶつかったら、取り直してやり直す。
+- フォークからの PR は書き込み権限がないので載せない。
+- スマホでは、公開された URL を Safari／Chrome で開き、「ホーム画面に追加」する。試作版も同じように追加できる（名前は「recall PR #12」のようになる）。
+
+**試作版と本番の分離**：試作版は本番と同じオリジンに置くので、そのままでは本番の記録とキャッシュを読み書きしてしまう。そこでビルド時の系統（`VITE_CHANNEL`。本番は空、試作版は `pr-12` など）で次のように分ける（[`app/src/channel.ts`](../../app/src/channel.ts)・[`app/public/sw.js`](../../app/public/sw.js)）。
+
+| 項目 | 本番 | 試作版（例：pr-12） |
+| --- | --- | --- |
+| IndexedDB の名前 | `recall-engine`（従来のまま） | `recall-engine-preview-pr-12` |
+| service worker | `./sw.js`（従来のまま） | `./sw.js?channel=pr-12`（スコープは `preview/pr-12/`） |
+| キャッシュ名 | `recall-v1` | `recall-preview-pr-12-v1` |
+| 表示 | なし | 画面上部の帯「試作 PR #12（コミット）・記録は本番と別」、タブとホーム画面の名前 |
+
+- 本番の service worker は `preview/` 以下のリクエストを扱わない。各 service worker は自分の系統のキャッシュだけを消す。
+- PR を閉じても、端末に残った試作版の記録（IndexedDB）は消えない。気になるときはブラウザのサイトデータを消す（本番の記録も消えるので、先に設定画面から書き出す）。
+- 手元で試作版を作るとき：`VITE_CHANNEL=pr-12 VITE_COMMIT=$(git rev-parse HEAD) npm run build`。
+
+非公開リポジトリで Pages を使うには、GitHub の有料プランが要る。公開リポジトリなので、教材（lab の ID と名称を含む参照の表）も公開される点に注意する。記録は端末の中だけにあり、公開されない。
 
 ### 2.2 教材を直したとき
 
@@ -76,10 +97,12 @@ node decks/cognitive-exploration/tools/gen-lab-refs.mjs
 | `app/src/engine/session.ts` | セッションの中の並び（BR-SC-05・08・09・12、再出題） |
 | `app/src/engine/motivation.ts` | 継続日数・節目・地図・進捗（07） |
 | `app/src/store/db.ts` | IndexedDB。記録は追記だけ（INV-01） |
+| `app/src/channel.ts` | 配信の系統（本番／試作版）。保存先と service worker の分け方（§2.1） |
 | `app/src/ui/` | 画面 |
 | `app/scripts/build-decks.mjs` | 教材 → `app/src/generated/decks.json`（生成物。コミットしない） |
 | `app/test/formal.test.ts` | 形式仕様 `CardReview.tla` との照合 |
 | `app/test/engine.test.ts` | 出題・セッション・モチベーション・教材の規則 |
+| `app/test/channel.test.ts` | 本番と試作版の保存先の分離 |
 | `decks/<教材 ID>/deck.json` | 教材の機械可読のマニフェスト（[deck-format.md](deck-format.md)） |
 
 ## 4. 仕様との対応

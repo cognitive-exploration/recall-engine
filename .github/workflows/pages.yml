@@ -1,45 +1,97 @@
 name: Pages
 
+# 本番と、PR ごとの試作版（プレビュー）を GitHub Pages に載せる。
+# 配信元は gh-pages ブランチ。本番はルート、試作版は preview/pr-<番号>/ に置く。
+# 試作版は保存先・キャッシュを本番と分ける（app/src/channel.ts・app/public/sw.js）。
+# 詳しくは docs/implementation/README.md「プレビュー」。
+
 on:
   push:
     branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
+  pull-requests: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
+  publish:
+    # 他のリポジトリからの PR（フォーク）には書き込み権限がないので載せない
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
+    env:
+      IS_PR: ${{ github.event_name == 'pull_request' }}
+      IS_CLOSED: ${{ github.event.action == 'closed' }}
+      CHANNEL: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || '' }}
+      COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.action == 'closed' && github.event.repository.default_branch || github.event.pull_request.head.sha || github.sha }}
+
+      - if: env.IS_CLOSED != 'true'
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: app/dist
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: テストとビルド
+        if: env.IS_CLOSED != 'true'
+        working-directory: app
+        env:
+          VITE_CHANNEL: ${{ env.CHANNEL }}
+          VITE_COMMIT: ${{ env.COMMIT }}
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: 本番を載せる
+        if: env.IS_PR != 'true'
+        run: .github/scripts/publish-pages.sh production app/dist
+
+      # gh-pages にまだ本番が無いとき（導入直後）は、main を本番として先に載せる
+      - name: 本番がまだ無ければ main を載せる
+        if: env.IS_PR == 'true' && env.IS_CLOSED != 'true'
+        run: |
+          if git fetch --depth 1 origin +refs/heads/gh-pages:refs/remotes/origin/gh-pages 2>/dev/null \
+            && git cat-file -e origin/gh-pages:index.html 2>/dev/null; then
+            echo "本番は載っています"
+            exit 0
+          fi
+          git fetch --depth 1 origin main
+          git worktree add --detach ../main-src FETCH_HEAD
+          (cd ../main-src/app && npm ci && npm run build)
+          .github/scripts/publish-pages.sh production ../main-src/app/dist
+
+      - name: 試作版を載せる
+        if: env.IS_PR == 'true' && env.IS_CLOSED != 'true'
+        run: .github/scripts/publish-pages.sh "preview/$CHANNEL" app/dist
+
+      - name: 試作版を消す
+        if: env.IS_CLOSED == 'true'
+        run: .github/scripts/publish-pages.sh "preview/$CHANNEL"
+
+      - name: PR に試作版の URL を書く（初回だけ）
+        if: env.IS_PR == 'true' && env.IS_CLOSED != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          marker='<!-- recall-engine-preview -->'
+          if gh pr view "$PR" --json comments -q '.comments[].body' | grep -qF "$marker"; then
+            exit 0
+          fi
+          gh pr comment "$PR" --body "$marker
+          **試作版**：${PAGES_URL}preview/${CHANNEL}/
+
+          - push のたびに更新されます（反映まで 1〜2 分）。
+          - 学習記録は本番と別に保存されます。PR を閉じると試作版は消えます。"

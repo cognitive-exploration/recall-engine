@@ -1,6 +1,15 @@
 // オフラインで使うための service worker。
 // ページ本体はネットワーク優先（更新を早く届ける）、その他は先にキャッシュを返して裏で更新する。
-const CACHE = 'recall-v1';
+//
+// 試作版（PR ごとのプレビュー）は本番と同じオリジンの preview/<系統>/ に置かれる（app/src/channel.ts）。
+// - 系統は登録 URL の ?channel= で受け取る。本番は従来どおり引数なし。
+// - キャッシュ名を系統ごとに分け、他の系統のキャッシュは消さない。
+// - 本番の service worker は preview/ 以下を扱わない（試作版のページで本番のキャッシュを上書きしないため）。
+const CHANNEL = new URL(self.location.href).searchParams.get('channel') || '';
+const PREVIEW_PREFIX = 'recall-preview-';
+const CACHE = CHANNEL ? `${PREVIEW_PREFIX}${CHANNEL}-v1` : 'recall-v1';
+const PREVIEW_PATH = new URL('./preview/', self.location.href).pathname;
+const isOwnCache = (k) => (CHANNEL ? k.startsWith(`${PREVIEW_PREFIX}${CHANNEL}-`) : !k.startsWith(PREVIEW_PREFIX));
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -9,13 +18,15 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => isOwnCache(k) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (!CHANNEL && url.pathname.startsWith(PREVIEW_PATH)) return;
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req)
