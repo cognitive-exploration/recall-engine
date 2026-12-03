@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+- 社内の決まり事は handbook（`cognitive-exploration/handbook`、手元では `~/projects/cognitive-exploration/handbook`）に従う。要点：人間の社員を「so03」または「so」と呼ぶ（「ユーザー」とは呼ばない。既存の文書の「ユーザー」は so03 を指すものとして読む）。役割と、so03 の了承が要る事柄は handbook の `roles.md`。
+
 本プロジェクトの正式な仕様は [`spec/`](spec/README.md) にある。作業前に `spec/README.md` の規約（ID 体系・合意レベル・出典表記・改訂ルール）を読むこと。
 
 - エンジンの仕様（`spec/`）は、学習対象（会話・資格・語学など）・端末・実行環境・AI モデル・保存方式に依存しない。教材に固有の語や ID を `spec/` の規則に持ち込まない（INV-03）。
