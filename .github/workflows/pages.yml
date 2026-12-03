@@ -54,8 +54,29 @@ jobs:
           npm test
           npm run build
 
+      # スマホの画面サイズで、起動・回答・記録・オフラインを確かめる（app/e2e/）。
+      # PR では失敗しても試作版は載せ（触って確かめられるように）、最後にジョブを失敗にする。本番は通ったときだけ載せる。
+      - name: 画面テスト
+        id: e2e
+        if: env.IS_CLOSED != 'true'
+        continue-on-error: true
+        working-directory: app
+        env:
+          VITE_CHANNEL: ${{ env.CHANNEL }}
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      - name: 画面テストの結果を残す
+        if: env.IS_CLOSED != 'true' && always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: app/e2e-results/
+          if-no-files-found: ignore
+
       - name: 本番を載せる
-        if: env.IS_PR != 'true'
+        if: env.IS_PR != 'true' && steps.e2e.outcome == 'success'
         run: .github/scripts/publish-pages.sh production app/dist
 
       # gh-pages にまだ本番が無いとき（導入直後）は、main を本番として先に載せる
@@ -72,26 +93,26 @@ jobs:
           (cd ../main-src/app && npm ci && npm run build)
           .github/scripts/publish-pages.sh production ../main-src/app/dist
 
-      - name: 試作版を載せる
+      - name: 試作版を載せる（画面テストの画面を _check/ に添える）
         if: env.IS_PR == 'true' && env.IS_CLOSED != 'true'
-        run: .github/scripts/publish-pages.sh "preview/$CHANNEL" app/dist
+        run: |
+          if [ -d app/e2e-results/shots ]; then cp -R app/e2e-results/shots app/dist/_check; fi
+          .github/scripts/publish-pages.sh "preview/$CHANNEL" app/dist
 
       - name: 試作版を消す
         if: env.IS_CLOSED == 'true'
         run: .github/scripts/publish-pages.sh "preview/$CHANNEL"
 
-      - name: PR に試作版の URL を書く（初回だけ）
+      - name: PR に試作版の URL・画面テストの結果・画面を書く
         if: env.IS_PR == 'true' && env.IS_CLOSED != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-        run: |
-          marker='<!-- recall-engine-preview -->'
-          if gh pr view "$PR" --json comments -q '.comments[].body' | grep -qF "$marker"; then
-            exit 0
-          fi
-          gh pr comment "$PR" --body "$marker
-          **試作版**：${PAGES_URL}preview/${CHANNEL}/
+          E2E_OUTCOME: ${{ steps.e2e.outcome }}
+        run: .github/scripts/preview-comment.sh app/e2e-results/shots
 
-          - push のたびに更新されます（反映まで 1〜2 分）。
-          - 学習記録は本番と別に保存されます。PR を閉じると試作版は消えます。"
+      - name: 画面テストが失敗していたらジョブを失敗にする
+        if: env.IS_CLOSED != 'true' && steps.e2e.outcome != 'success'
+        run: |
+          echo "画面テストが失敗しました（結果は e2e-results の成果物にあります）"
+          exit 1

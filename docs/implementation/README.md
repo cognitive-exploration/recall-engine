@@ -75,6 +75,12 @@ npm run build
 - PR を閉じても、端末に残った試作版の記録（IndexedDB）は消えない。気になるときはブラウザのサイトデータを消す（本番の記録も消えるので、先に設定画面から書き出す）。
 - 手元で試作版を作るとき：`VITE_CHANNEL=pr-12 VITE_COMMIT=$(git rev-parse HEAD) npm run build`。
 
+**画面テスト**（[`app/e2e/`](../../app/e2e/)・Playwright）：ビルド済みの `dist/` を `vite preview` で配信し、スマホの画面サイズ（Chromium の Pixel 7）で、起動・今日の分を解き終える・再読み込みで記録が残る・一度開いたらオフラインでも開ける、を確かめる。手元では `npm run e2e`（ビルドから行う。初回は `npx playwright install chromium`）。
+
+- ワークフローは PR でも本番でも画面テストを走らせる。PR では失敗しても試作版は載せ、PR のコメントに結果を書いてジョブを失敗にする。本番は通ったときだけ載せる。
+- 撮った画面は試作版の `_check/` に置き、PR のコメントに並べる（[`preview-comment.sh`](../../.github/scripts/preview-comment.sh)）。コメントは 1 つだけで、push のたびに書き換える。
+- iPhone の Safari（WebKit）では確かめていない。Service worker のオフライン動作は Chromium でのみ確かめている。
+
 非公開リポジトリで Pages を使うには、GitHub の有料プランが要る。公開リポジトリなので、教材（lab の ID と名称を含む参照の表）も公開される点に注意する。記録は端末の中だけにあり、公開されない。
 
 ### 2.2 教材を直したとき
@@ -103,6 +109,7 @@ node decks/cognitive-exploration/tools/gen-lab-refs.mjs
 | `app/test/formal.test.ts` | 形式仕様 `CardReview.tla` との照合 |
 | `app/test/engine.test.ts` | 出題・セッション・モチベーション・教材の規則 |
 | `app/test/channel.test.ts` | 本番と試作版の保存先の分離 |
+| `app/e2e/flow.spec.ts` | 画面テスト（スマホの画面サイズで毎日の流れを通す） |
 | `decks/<教材 ID>/deck.json` | 教材の機械可読のマニフェスト（[deck-format.md](deck-format.md)） |
 
 ## 4. 仕様との対応
@@ -171,4 +178,4 @@ TLC の全状態探索ではなく乱択なので、網羅の保証は形式モ�
 - 上限を上げる提案（BR-SC-11）は文面だけで、ワンタップで上げる操作はない。
 - 同期。端末をまたぐときは書き出し・読み込みで移す。
 - 学習中の段階（OI-001）・応答時間の利用（OI-006）は、仕様どおり持たない。
-- service worker によるオフライン動作は、アプリ内のブラウザでは登録できず確かめられていない。GitHub Pages に載せたあと、スマホで確かめる。
+- service worker によるオフライン動作は、画面テスト（Chromium）では確かめた。実機のスマホ（特に iPhone の Safari）ではまだ確かめていない（#3）。
